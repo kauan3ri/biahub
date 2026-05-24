@@ -1,0 +1,788 @@
+-- N3RI HUB X MAX BASE OFC
+-- Criado por: KAUÃ N3RI
+-- Baseado na WindUI Library (Footagesus)
+
+local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"))()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+
+-- ==================== EFEITOS VISUAIS ====================
+
+local fxGui = Instance.new("ScreenGui")
+fxGui.Name = "N3riFX"
+fxGui.ResetOnSpawn = false
+fxGui.IgnoreGuiInset = true
+fxGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local fxOk = pcall(function() fxGui.Parent = game:GetService("CoreGui") end)
+if not fxOk then fxGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+
+task.spawn(function()
+    while fxGui and fxGui.Parent do
+        local h = Instance.new("TextLabel")
+        h.BackgroundTransparency = 1
+        h.Text = "💗"
+        h.TextSize = math.random(14, 32)
+        h.Font = Enum.Font.GothamBold
+        h.TextColor3 = Color3.fromRGB(255, 100, 170)
+        h.TextTransparency = math.random(1, 3) / 10
+        h.Size = UDim2.new(0, 40, 0, 40)
+        h.Position = UDim2.new(math.random(0, 96) / 100, 0, -0.06, 0)
+        h.ZIndex = 1
+        h.Parent = fxGui
+        local tw = TweenService:Create(h,
+            TweenInfo.new(math.random(40, 70) / 10, Enum.EasingStyle.Linear),
+            {Position = UDim2.new(math.random(0, 96) / 100, 0, 1.06, 0), TextTransparency = 0.7})
+        tw:Play()
+        tw.Completed:Connect(function() pcall(function() h:Destroy() end) end)
+        task.wait(0.22)
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(inp)
+    if inp.UserInputType ~= Enum.UserInputType.MouseButton1
+    and inp.UserInputType ~= Enum.UserInputType.Touch then return end
+    local p = inp.Position
+    for i = 1, 8 do
+        local h = Instance.new("TextLabel")
+        h.BackgroundTransparency = 1
+        h.Text = "💗"
+        h.TextSize = math.random(18, 34)
+        h.Font = Enum.Font.GothamBold
+        h.TextColor3 = Color3.fromRGB(255, 60, 150)
+        h.Size = UDim2.new(0, 40, 0, 40)
+        h.Position = UDim2.new(0, p.X - 20, 0, p.Y - 20)
+        h.ZIndex = 20
+        h.Parent = fxGui
+        local a = math.rad(i * 45)
+        local d = math.random(55, 120)
+        local tw = TweenService:Create(h,
+            TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {Position = UDim2.new(0, p.X + math.cos(a)*d - 20, 0, p.Y + math.sin(a)*d - 20),
+             TextTransparency = 1})
+        tw:Play()
+        task.delay(0.6, function() pcall(function() h:Destroy() end) end)
+    end
+end)
+
+local bFrame = Instance.new("Frame")
+bFrame.Size = UDim2.new(1, 0, 1, 0)
+bFrame.BackgroundTransparency = 1
+bFrame.ZIndex = 2
+bFrame.Parent = fxGui
+local bStroke = Instance.new("UIStroke")
+bStroke.Thickness = 5
+bStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+bStroke.Parent = bFrame
+task.spawn(function()
+    local hue = 0
+    while fxGui and fxGui.Parent do
+        hue = (hue + 1) % 360
+        bStroke.Color = Color3.fromHSV(hue / 360, 1, 1)
+        task.wait(0.02)
+    end
+end)
+
+-- ==================== WINDOW ====================
+
+local Window = WindUI:CreateWindow({
+    Title = "N3ri Hub X Max",
+    Icon = "zap",
+    Author = "Criado por KAUÃ N3RI",
+    Folder = "N3riHubXMax",
+    Size = UDim2.new(0, 380, 0, 500),
+    Transparent = false,
+    Theme = "Dark",
+    Background = nil,
+    Acrylic = false,
+    Resizable = false,
+    NewElements = true,
+})
+
+-- ==================== TABS ====================
+
+local TabFuncoes = Window:Tab({ Title = "Funções", Icon = "settings" })
+local TabEsconde = Window:Tab({ Title = "Esconde",  Icon = "ghost" })
+local TabESP     = Window:Tab({ Title = "ESP",      Icon = "eye" })
+local TabVisual  = Window:Tab({ Title = "Visual",   Icon = "monitor" })
+local TabConfig  = Window:Tab({ Title = "Config",   Icon = "sliders-horizontal" })
+
+-- ==================== VARIÁVEIS ====================
+
+local spinEnabled = false
+local spinConnection = nil
+local spinSpeed = 5
+
+-- ==================== TAB: FUNÇÕES ====================
+
+TabFuncoes:Section({ Title = "Movimento" })
+
+TabFuncoes:Toggle({
+    Title = "Spin",
+    Desc = "Faz o seu personagem girar continuamente",
+    Icon = "rotate-cw",
+    Value = false,
+    Callback = function(value)
+        spinEnabled = value
+        if value then
+            spinConnection = RunService.Heartbeat:Connect(function()
+                if LocalPlayer.Character then
+                    local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                    if root then
+                        root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed), 0)
+                    end
+                end
+            end)
+        else
+            if spinConnection then spinConnection:Disconnect() spinConnection = nil end
+        end
+    end,
+})
+
+TabFuncoes:Slider({
+    Title = "Velocidade do Spin",
+    Desc = "Ajusta a velocidade de rotação",
+    Icon = "gauge",
+    Value = { Min = 1, Max = 30, Default = 5 },
+    Callback = function(value) spinSpeed = value end,
+})
+
+TabFuncoes:Section({ Title = "⚡ Speed" })
+
+local speedActive = false
+local defaultSpeed = 16
+TabFuncoes:Toggle({
+    Title = "Speed",
+    Desc = "Aumenta a velocidade do personagem",
+    Icon = "zap",
+    Value = false,
+    Callback = function(value)
+        speedActive = value
+        local char = LocalPlayer.Character
+        local hum = char and char:FindFirstChild("Humanoid")
+        if hum then
+            hum.WalkSpeed = value and defaultSpeed or 16
+        end
+    end,
+})
+
+TabFuncoes:Slider({
+    Title = "Velocidade",
+    Desc = "Define a velocidade do personagem",
+    Icon = "gauge",
+    Value = { Min = 16, Max = 500, Default = 100 },
+    Callback = function(value)
+        defaultSpeed = value
+        if speedActive then
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChild("Humanoid")
+            if hum then hum.WalkSpeed = value end
+        end
+    end,
+})
+
+-- Mantém speed ao respawnar
+LocalPlayer.CharacterAdded:Connect(function(char)
+    if speedActive then
+        local hum = char:WaitForChild("Humanoid")
+        hum.WalkSpeed = defaultSpeed
+    end
+end)
+
+-- ==================== TAB: ESCONDE ESCONDE ====================
+
+TabEsconde:Section({ Title = "💰 Auto Coletar Dinheiro" })
+
+local autoActive = false
+local savedCFrame = nil
+
+TabEsconde:Toggle({
+    Title = "Auto Collect Money",
+    Desc = "Coleta Credits e volta ao ponto inicial",
+    Icon = "coins",
+    Value = false,
+    Callback = function(value)
+        autoActive = value
+        if value then
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if not hrp then return end
+            savedCFrame = hrp.CFrame
+            WindUI:Notify({ Title = "Auto Collect", Content = "Posição salva! Coletando... 💗", Icon = "coins", Duration = 3 })
+            task.spawn(function()
+                while autoActive do
+                    local c2 = LocalPlayer.Character
+                    local hr2 = c2 and c2:FindFirstChild("HumanoidRootPart")
+                    if not hr2 then task.wait(1) continue end
+                    local coins = {}
+                    for _, obj in ipairs(workspace:GetDescendants()) do
+                        if obj.Name == "Credit" and obj:IsA("BasePart") then
+                            local col = obj:FindFirstChild("Collected")
+                            if not (col and col.Value == true) then
+                                table.insert(coins, obj)
+                            end
+                        end
+                    end
+                    if #coins == 0 then
+                        autoActive = false
+                        if savedCFrame then hr2.CFrame = savedCFrame end
+                        WindUI:Notify({ Title = "Auto Collect", Content = "Tudo coletado! Voltando 💗", Icon = "check", Duration = 4 })
+                        break
+                    end
+                    table.sort(coins, function(a, b)
+                        return (hr2.Position - a.Position).Magnitude < (hr2.Position - b.Position).Magnitude
+                    end)
+                    local tgt = coins[1]
+                    if tgt and tgt.Parent then
+                        hr2.CFrame = CFrame.new(tgt.Position + Vector3.new(0, 3, 0))
+                        task.wait(0.2)
+                    end
+                    task.wait(0.08)
+                end
+            end)
+        else
+            WindUI:Notify({ Title = "Auto Collect", Content = "Pausado.", Icon = "pause", Duration = 2 })
+        end
+    end,
+})
+
+TabEsconde:Section({ Title = "🚀 Movimentação" })
+
+local noclipConn = nil
+TabEsconde:Toggle({
+    Title = "Noclip",
+    Desc = "Atravessa paredes",
+    Icon = "ghost",
+    Value = false,
+    Callback = function(value)
+        if value then
+            noclipConn = RunService.Stepped:Connect(function()
+                local c = LocalPlayer.Character
+                if not c then return end
+                for _, p in ipairs(c:GetDescendants()) do
+                    if p:IsA("BasePart") then p.CanCollide = false end
+                end
+            end)
+        else
+            if noclipConn then noclipConn:Disconnect() noclipConn = nil end
+            local c = LocalPlayer.Character
+            if c then for _, p in ipairs(c:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = true end
+            end end
+        end
+    end,
+})
+
+local flyConn, flyVel, flyGyro = nil, nil, nil
+local flySpeed = 60
+TabEsconde:Toggle({
+    Title = "Fly",
+    Desc = "Voa pelo mapa (WASD + Espaço/Shift)",
+    Icon = "wind",
+    Value = false,
+    Callback = function(value)
+        local char = LocalPlayer.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChild("Humanoid")
+        if value and hrp and hum then
+            hum.PlatformStand = true
+            flyVel = Instance.new("BodyVelocity")
+            flyVel.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+            flyVel.Velocity = Vector3.zero
+            flyVel.Parent = hrp
+            flyGyro = Instance.new("BodyGyro")
+            flyGyro.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+            flyGyro.P = 1e4
+            flyGyro.Parent = hrp
+            flyConn = RunService.Heartbeat:Connect(function()
+                if not (flyVel and flyVel.Parent) then return end
+                local cam = workspace.CurrentCamera
+                local d = Vector3.zero
+                if UserInputService:IsKeyDown(Enum.KeyCode.W) then d += cam.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.S) then d -= cam.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.A) then d -= cam.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.D) then d += cam.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.Space) then d += Vector3.new(0,1,0) end
+                if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then d -= Vector3.new(0,1,0) end
+                flyVel.Velocity = d.Magnitude > 0 and d.Unit * flySpeed or Vector3.zero
+                flyGyro.CFrame = cam.CFrame
+            end)
+        else
+            if flyConn then flyConn:Disconnect() flyConn = nil end
+            if flyVel then flyVel:Destroy() flyVel = nil end
+            if flyGyro then flyGyro:Destroy() flyGyro = nil end
+            if hum then hum.PlatformStand = false end
+        end
+    end,
+})
+
+TabEsconde:Slider({
+    Title = "Velocidade do Fly",
+    Desc = "Controla a velocidade de voo",
+    Icon = "gauge",
+    Value = { Min = 10, Max = 250, Default = 60 },
+    Callback = function(value) flySpeed = value end,
+})
+
+local clickConn = nil
+TabEsconde:Toggle({
+    Title = "Clique TP",
+    Desc = "Clique no chão para teleportar",
+    Icon = "mouse-pointer",
+    Value = false,
+    Callback = function(value)
+        if value then
+            clickConn = UserInputService.InputBegan:Connect(function(inp, gp)
+                if gp then return end
+                if inp.UserInputType ~= Enum.UserInputType.MouseButton1
+                and inp.UserInputType ~= Enum.UserInputType.Touch then return end
+                local cam = workspace.CurrentCamera
+                local ray = cam:ScreenPointToRay(inp.Position.X, inp.Position.Y)
+                local res = workspace:Raycast(ray.Origin, ray.Direction * 2000)
+                if res then
+                    local hr = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                    if hr then hr.CFrame = CFrame.new(res.Position + Vector3.new(0, 3, 0)) end
+                end
+            end)
+        else
+            if clickConn then clickConn:Disconnect() clickConn = nil end
+        end
+    end,
+})
+
+-- ==================== TAB: ESP ====================
+
+-- Dados ESP
+local espEnabled   = false
+local espBoxes     = true
+local espLines     = true
+local espSkeleton  = true
+local espObjects   = {} -- [player] = {drawings...}
+local espConn      = nil
+
+local ESP_COLOR    = Color3.fromRGB(255, 80, 80)
+local LINE_COLOR   = Color3.fromRGB(255, 255, 0)
+local SKEL_COLOR   = Color3.fromRGB(255, 255, 255)
+
+-- Pontos do esqueleto (joints padrão R6 e R15)
+local SKELETON_PAIRS = {
+    {"Head","UpperTorso"},{"Head","Torso"},
+    {"UpperTorso","LowerTorso"},{"Torso","HumanoidRootPart"},
+    {"UpperTorso","LeftUpperArm"},{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},
+    {"UpperTorso","RightUpperArm"},{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},
+    {"LowerTorso","LeftUpperLeg"},{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},
+    {"LowerTorso","RightUpperLeg"},{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"},
+    -- R6
+    {"Torso","Left Arm"},{"Torso","Right Arm"},
+    {"Torso","Left Leg"},{"Torso","Right Leg"},
+}
+
+local function newDrawing(type_, props)
+    local d = Drawing.new(type_)
+    for k,v in pairs(props) do d[k]=v end
+    return d
+end
+
+local function clearESP(player)
+    local data = espObjects[player]
+    if not data then return end
+    for _, d in pairs(data) do
+        pcall(function() d:Remove() end)
+    end
+    espObjects[player] = nil
+end
+
+local function buildESP(player)
+    if player == LocalPlayer then return end
+    clearESP(player)
+    local data = {}
+
+    -- Box (4 linhas)
+    if espBoxes then
+        for i = 1, 4 do
+            data["box"..i] = newDrawing("Line",{
+                Thickness=1.5, Color=ESP_COLOR,
+                Transparency=1, Visible=false, ZIndex=5
+            })
+        end
+    end
+
+    -- Line (do centro da tela ao player)
+    if espLines then
+        data["line"] = newDrawing("Line",{
+            Thickness=1, Color=LINE_COLOR,
+            Transparency=1, Visible=false, ZIndex=4
+        })
+    end
+
+    -- Skeleton
+    if espSkeleton then
+        for i, pair in ipairs(SKELETON_PAIRS) do
+            data["skel"..i] = newDrawing("Line",{
+                Thickness=1, Color=SKEL_COLOR,
+                Transparency=0.5, Visible=false, ZIndex=3
+            })
+        end
+    end
+
+    -- Nome + distância
+    data["name"] = newDrawing("Text",{
+        Text=player.Name, Size=13,
+        Color=ESP_COLOR, Outline=true,
+        OutlineColor=Color3.new(0,0,0),
+        Visible=false, ZIndex=6,
+        Font=Drawing.Fonts.UI
+    })
+
+    espObjects[player] = data
+end
+
+local function updateESP()
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local vp = cam.ViewportSize
+    local screenCenter = Vector2.new(vp.X/2, vp.Y)
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player == LocalPlayer then continue end
+
+        local data = espObjects[player]
+        if not data then
+            buildESP(player)
+            data = espObjects[player]
+            if not data then continue end
+        end
+
+        local char = player.Character
+        local hrp  = char and char:FindFirstChild("HumanoidRootPart")
+        local hum  = char and char:FindFirstChild("Humanoid")
+
+        -- Se morto ou sem char: esconde tudo e aguarda respawn
+        if not hrp or not hum or hum.Health <= 0 then
+            for _, d in pairs(data) do pcall(function() d.Visible=false end) end
+            continue
+        end
+
+        -- Verifica se está na tela
+        local rootPos, onScreen = cam:WorldToViewportPoint(hrp.Position)
+        if not onScreen or rootPos.Z < 0 then
+            for _, d in pairs(data) do pcall(function() d.Visible=false end) end
+            continue
+        end
+
+        local pos2D = Vector2.new(rootPos.X, rootPos.Y)
+        local dist  = math.floor((LocalPlayer.Character
+            and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            and (LocalPlayer.Character.HumanoidRootPart.Position - hrp.Position).Magnitude) or 0)
+
+        -- HEAD position
+        local head = char:FindFirstChild("Head") or hrp
+        local headPos3D, headOnScreen = cam:WorldToViewportPoint(head.Position + Vector3.new(0,0.7,0))
+        local headPos2D = Vector2.new(headPos3D.X, headPos3D.Y)
+
+        -- BOX
+        if espBoxes then
+            local heightPx = math.abs(headPos2D.Y - pos2D.Y) * 1.2
+            local widthPx  = heightPx * 0.6
+            local top    = headPos2D.Y - heightPx * 0.1
+            local bottom = pos2D.Y + heightPx * 0.1
+            local left   = pos2D.X - widthPx / 2
+            local right  = pos2D.X + widthPx / 2
+
+            local corners = {
+                {Vector2.new(left,top),    Vector2.new(right,top)},
+                {Vector2.new(right,top),   Vector2.new(right,bottom)},
+                {Vector2.new(right,bottom),Vector2.new(left,bottom)},
+                {Vector2.new(left,bottom), Vector2.new(left,top)},
+            }
+            for i=1,4 do
+                local b = data["box"..i]
+                if b then
+                    b.From    = corners[i][1]
+                    b.To      = corners[i][2]
+                    b.Visible = true
+                end
+            end
+        end
+
+        -- LINE
+        if espLines then
+            local ln = data["line"]
+            if ln then
+                ln.From    = screenCenter
+                ln.To      = pos2D
+                ln.Visible = true
+            end
+        end
+
+        -- SKELETON
+        if espSkeleton then
+            for i, pair in ipairs(SKELETON_PAIRS) do
+                local sk = data["skel"..i]
+                if not sk then continue end
+                local partA = char:FindFirstChild(pair[1])
+                local partB = char:FindFirstChild(pair[2])
+                if partA and partB then
+                    local a3, aOn = cam:WorldToViewportPoint(partA.Position)
+                    local b3, bOn = cam:WorldToViewportPoint(partB.Position)
+                    if aOn and bOn and a3.Z > 0 and b3.Z > 0 then
+                        sk.From    = Vector2.new(a3.X, a3.Y)
+                        sk.To      = Vector2.new(b3.X, b3.Y)
+                        sk.Visible = true
+                    else
+                        sk.Visible = false
+                    end
+                else
+                    sk.Visible = false
+                end
+            end
+        end
+
+        -- NOME
+        local nm = data["name"]
+        if nm then
+            nm.Text     = player.Name .. " [" .. dist .. "m]"
+            nm.Position = Vector2.new(pos2D.X - nm.TextBounds.X/2, headPos2D.Y - 18)
+            nm.Visible  = true
+        end
+    end
+end
+
+-- Recarrega ESP quando player spawna
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if espEnabled then buildESP(p) end
+    end)
+end)
+
+for _, p in ipairs(Players:GetPlayers()) do
+    if p ~= LocalPlayer then
+        p.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            if espEnabled then buildESP(p) end
+        end)
+    end
+end
+
+Players.PlayerRemoving:Connect(function(p) clearESP(p) end)
+
+-- Loop principal do ESP
+task.spawn(function()
+    RunService.Heartbeat:Connect(function()
+        if not espEnabled then return end
+        pcall(updateESP)
+    end)
+end)
+
+-- UI do ESP
+TabESP:Section({ Title = "👁 ESP Visual" })
+
+TabESP:Toggle({
+    Title = "ESP Ativado",
+    Desc = "Liga/desliga o ESP completo",
+    Icon = "eye",
+    Value = false,
+    Callback = function(value)
+        espEnabled = value
+        if value then
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer then buildESP(p) end
+            end
+            WindUI:Notify({ Title="ESP","Ativado! 👁", Icon="eye", Duration=2 })
+        else
+            for _, p in ipairs(Players:GetPlayers()) do clearESP(p) end
+            WindUI:Notify({ Title="ESP", Content="Desativado.", Icon="eye-off", Duration=2 })
+        end
+    end,
+})
+
+TabESP:Toggle({
+    Title = "Box ESP",
+    Desc = "Mostra caixa ao redor dos players",
+    Icon = "square",
+    Value = true,
+    Callback = function(value)
+        espBoxes = value
+        if espEnabled then
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer then buildESP(p) end
+            end
+        end
+    end,
+})
+
+TabESP:Toggle({
+    Title = "Line ESP",
+    Desc = "Mostra linha até os players",
+    Icon = "minus",
+    Value = true,
+    Callback = function(value)
+        espLines = value
+        if espEnabled then
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer then buildESP(p) end
+            end
+        end
+    end,
+})
+
+TabESP:Toggle({
+    Title = "Skeleton ESP",
+    Desc = "Mostra esqueleto dos players",
+    Icon = "activity",
+    Value = true,
+    Callback = function(value)
+        espSkeleton = value
+        if espEnabled then
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer then buildESP(p) end
+            end
+        end
+    end,
+})
+
+-- ==================== TAB: VISUAL (INFO DO PLAYER) ====================
+
+TabVisual:Section({ Title = "Informações do Jogador", Icon = "user" })
+
+local function GetPlayerInfo()
+    local lp = Players.LocalPlayer
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChild("Humanoid")
+    local pos = hrp and hrp.Position or Vector3.new(0,0,0)
+    local health = hum and math.floor(hum.Health) or 0
+    local maxHealth = hum and math.floor(hum.MaxHealth) or 0
+    local team = lp.Team and lp.Team.Name or "Sem time"
+    return string.format(
+        "Nome: %s\nDisplayName: %s\nUserID: %d\nConta com: %d dias\nTime: %s\nVida: %d / %d\nPosição: X=%.1f Y=%.1f Z=%.1f",
+        lp.Name, lp.DisplayName, lp.UserId, lp.AccountAge,
+        team, health, maxHealth, pos.X, pos.Y, pos.Z)
+end
+
+TabVisual:Paragraph({ Title = "Seus Dados", Desc = GetPlayerInfo() })
+
+TabVisual:Button({
+    Title = "Atualizar Informações",
+    Desc = "Clique para recarregar seus dados",
+    Icon = "refresh-cw",
+    Callback = function()
+        WindUI:Notify({ Title = "Info Atualizada", Content = GetPlayerInfo(), Icon = "user", Duration = 8 })
+    end,
+})
+
+TabVisual:Section({ Title = "Servidor", Icon = "server" })
+
+TabVisual:Button({
+    Title = "Info do Servidor",
+    Desc = "Mostra dados do servidor atual",
+    Icon = "info",
+    Callback = function()
+        local jobId = game.JobId ~= "" and game.JobId or "Studio"
+        WindUI:Notify({
+            Title = "Info do Servidor",
+            Content = string.format("PlaceID: %d\nJobID: %s\nJogadores: %d",
+                game.PlaceId, jobId:sub(1,16).."...", #Players:GetPlayers()),
+            Icon = "server", Duration = 8,
+        })
+    end,
+})
+
+TabVisual:Button({
+    Title = "Listar Jogadores Online",
+    Desc = "Mostra todos os players na partida",
+    Icon = "users",
+    Callback = function()
+        local list = ""
+        for _, p in ipairs(Players:GetPlayers()) do
+            list = list .. "• " .. p.Name .. " (" .. p.DisplayName .. ")\n"
+        end
+        WindUI:Notify({ Title = "Jogadores Online (" .. #Players:GetPlayers() .. ")",
+            Content = list, Icon = "users", Duration = 10 })
+    end,
+})
+
+-- ==================== TAB: CONFIG ====================
+
+TabConfig:Section({ Title = "Créditos", Icon = "heart" })
+
+TabConfig:Paragraph({
+    Title = "N3ri Hub X Max",
+    Desc = "CRIADO POR: KAUÃ N3RI\nVersão: 2.1.0\nObrigado por usar o N3ri Hub!",
+})
+
+TabConfig:Section({ Title = "Aparência", Icon = "palette" })
+
+TabConfig:Dropdown({
+    Title = "Tema",
+    Desc = "Escolha o tema da interface",
+    Icon = "sun-moon",
+    Values = {"Dark", "Light", "Rose", "Violet", "Midnight", "Emerald"},
+    Value = "Dark",
+    Callback = function(value)
+        WindUI:SetTheme(value)
+        WindUI:Notify({ Title = "Tema Alterado", Content = "Tema mudado para: " .. value, Icon = "palette", Duration = 3 })
+    end,
+})
+
+TabConfig:Section({ Title = "Performance", Icon = "zap" })
+
+TabConfig:Toggle({
+    Title = "Modo Ultra Leve",
+    Desc = "Reduz drasticamente os gráficos para máxima performance",
+    Icon = "gauge",
+    Value = false,
+    Callback = function(value)
+        local Lighting = game:GetService("Lighting")
+        if value then
+            settings().Rendering.QualityLevel = 1
+            Lighting.GlobalShadows = false
+            Lighting.FogEnd = 100000
+            Lighting.Brightness = 2
+            for _, effect in ipairs(Lighting:GetChildren()) do
+                if effect:IsA("PostEffect") or effect:IsA("Sky") then effect.Enabled = false end
+            end
+            WindUI:Notify({ Title = "Modo Ultra Leve", Content = "FPS deve aumentar!", Icon = "zap", Duration = 4 })
+        else
+            settings().Rendering.QualityLevel = 10
+            Lighting.GlobalShadows = true
+            for _, effect in ipairs(Lighting:GetChildren()) do
+                if effect:IsA("PostEffect") or effect:IsA("Sky") then effect.Enabled = true end
+            end
+            WindUI:Notify({ Title = "Modo Ultra Leve", Content = "Gráficos restaurados.", Icon = "monitor", Duration = 3 })
+        end
+    end,
+})
+
+TabConfig:Button({
+    Title = "Limpar Decorações do Mapa",
+    Desc = "Remove partículas e efeitos visuais pesados",
+    Icon = "trash-2",
+    Callback = function()
+        local removed = 0
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("ParticleEmitter") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                obj.Enabled = false
+                removed = removed + 1
+            end
+        end
+        WindUI:Notify({ Title = "Mapa Limpo", Content = removed .. " efeitos desativados!", Icon = "trash-2", Duration = 4 })
+    end,
+})
+
+-- ==================== NOTIFICAÇÃO INICIAL ====================
+
+task.wait(1)
+WindUI:Notify({
+    Title = "N3ri Hub X Max",
+    Content = "Hub carregado com sucesso! 💗\nCriado por KAUÃ N3RI",
+    Icon = "zap",
+    Duration = 5,
+})
